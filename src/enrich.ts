@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 /** Very small user-agent classifier. Good enough for dashboards; no third-party library needed. */
 export function parseUserAgent(ua: string) {
   const s = ua.toLowerCase();
@@ -15,17 +13,19 @@ export function parseUserAgent(ua: string) {
           : /safari\//.test(s)
             ? "Safari"
             : "Other";
-  const isBot = /bot|crawler|spider|crawling|headless|lighthouse/.test(s);
+  const isBot = !s || /bot|crawler|spider|crawling|headless|lighthouse|curl\/|wget|python-requests/.test(s);
   return { device, browser, isBot };
 }
 
 /**
- * Cookie-free visitor id: a hash of (salt, date, site, ip, user agent).
+ * Cookie-free visitor id: SHA-256 of (salt, date, site, ip, user agent), cut to 16 hex chars.
  * It changes every day and can't be reversed, so no personal data is stored.
  */
-export function dailyVisitorId(salt: string, site: string, ip: string, ua: string, now = new Date()) {
+export async function dailyVisitorId(salt: string, site: string, ip: string, ua: string, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
-  return createHash("sha256").update(`${salt}|${day}|${site}|${ip}|${ua}`).digest("hex").slice(0, 16);
+  const data = new TextEncoder().encode(`${salt}|${day}|${site}|${ip}|${ua}`);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Keep only the referrer's hostname, and drop self-referrals. */
@@ -38,3 +38,5 @@ export function cleanReferrer(referrer: string | undefined, site: string) {
     return null;
   }
 }
+
+export const normaliseSite = (site: string) => site.trim().toLowerCase().replace(/^www\./, "");
