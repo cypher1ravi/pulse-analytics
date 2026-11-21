@@ -31,6 +31,9 @@ bq add-iam-policy-binding --member="serviceAccount:service-${PROJECT_NUMBER}@gcp
 gcloud pubsub subscriptions create pageviews-to-bq --topic pageviews \
   --bigquery-table=PROJECT_ID:pulse.events --use-table-schema \
   --dead-letter-topic=pageviews-deadletter --max-delivery-attempts=5
+# Let Pub/Sub forward rejected messages to the dead-letter topic
+gcloud pubsub topics add-iam-policy-binding pageviews-deadletter   --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" --role=roles/pubsub.publisher
+gcloud pubsub subscriptions add-iam-policy-binding pageviews-to-bq   --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" --role=roles/pubsub.subscriber
 ```
 
 > Test with one message first and check that a row appears. If nothing shows up, pull from
