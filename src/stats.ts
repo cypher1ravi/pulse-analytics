@@ -6,7 +6,7 @@ type Row = Record<string, unknown>;
  * Everything the dashboard needs, in one D1 round trip (batch).
  * All queries use the (site, ts) index, so they only read rows in the requested range.
  */
-export async function getStats(db: D1Database, site: string, days: number, now = new Date()) {
+export async function getStats(db: D1Database, site: string, days: number, now = new Date(), tzMinutes = 0) {
   const since = new Date(now.getTime() - days * 86_400_000).toISOString();
   const where = "site = ?1 AND ts >= ?2 AND event = 'pageview'";
   const top = (col: string) =>
@@ -14,7 +14,10 @@ export async function getStats(db: D1Database, site: string, days: number, now =
       .prepare(`SELECT COALESCE(${col}, 'Direct / unknown') AS name, COUNT(*) AS views FROM events WHERE ${where} GROUP BY 1 ORDER BY views DESC LIMIT 10`)
       .bind(site, since);
 
-  const [totals, daily, pages, referrers, countries, devices, browsers, events] = await db.batch<Row>([
+  const sign = tzMinutes >= 0 ? "+" : "-";
+  const tzModifier = `${sign}${Math.abs(tzMinutes)} minutes`;
+
+  const [totals, daily, pages, referrers, countries, devices, browsers, events, hours] = await db.batch<Row>([
     db.prepare(`SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE ${where}`).bind(site, since),
     db
       .prepare(`SELECT substr(ts, 1, 10) AS day, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE ${where} GROUP BY day ORDER BY day`)
@@ -27,6 +30,11 @@ export async function getStats(db: D1Database, site: string, days: number, now =
     db
       .prepare(`SELECT event AS name, COUNT(*) AS count FROM events WHERE site = ?1 AND ts >= ?2 AND event != 'pageview' GROUP BY event ORDER BY count DESC LIMIT 10`)
       .bind(site, since),
+    db
+      .prepare(
+        `SELECT CAST(strftime('%H', ts, ?3) AS INTEGER) AS hour, COUNT(*) AS views FROM events WHERE ${where} GROUP BY hour ORDER BY hour`,
+      )
+      .bind(site, since, tzModifier),
   ]);
 
   const t = (totals.results[0] ?? {}) as { views?: number; visitors?: number };
@@ -43,6 +51,7 @@ export async function getStats(db: D1Database, site: string, days: number, now =
     devices: devices.results,
     browsers: browsers.results,
     events: events.results,
+    hours: hours.results,
   };
 }
 

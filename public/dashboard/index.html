@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse · Stats &amp; Uptime</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232E3A32'/%3E%3Cpolyline points='20 12 17 12 14.5 19 9.5 5 7 12 4 12' fill='none' stroke='%23FBF4EC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Set the theme before first paint (no light flash for dark-mode users).
+    try {
+      var t = localStorage.getItem("pulse_theme");
+      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch (e) { document.documentElement.dataset.theme = "light"; }
+  </script>
+</head>
+<body class="loading">
+
+  <!-- ─── SIDEBAR ──────────────────────────────────────────────── -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <div class="brand-left">
+        <div class="logo-tile" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Pulse</span>
+          <span class="brand-caption">Analytics &amp; Uptime</span>
+        </div>
+      </div>
+      <button class="btn-collapse" aria-label="Collapse sidebar" title="Collapse sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ANALYTICS group -->
+    <span class="nav-group-label">ANALYTICS</span>
+    <ul class="nav-list" role="list">
+      <li>
+        <a href="?tab=overview" class="nav-item active" data-tab="overview" aria-current="page">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span class="nav-label">Stats</span>
+        </a>
+      </li>
+      <li>
+        <a href="?tab=pages" class="nav-item" data-tab="pages">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+          <span class="nav-label">Pages</span>
+        </a>
+      </li>
+      <li>
+        <a href="?tab=sources" class="nav-item" data-tab="sources">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span class="nav-label">Sources</span>
+        </a>
+      </li>
+      <li>
+        <a href="?tab=events" class="nav-item" data-tab="events">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span class="nav-label">Events</span>
+        </a>
+      </li>
+      <li>
+        <a href="?tab=uptime" class="nav-item" data-tab="uptime">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span class="nav-label">Uptime</span>
+        </a>
+      </li>
+      <li>
+        <a href="?tab=sites" class="nav-item" data-tab="sites">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span class="nav-label">Sites</span>
+        </a>
+      </li>
+    </ul>
+
+    <!-- SYSTEM group -->
+    <span class="nav-group-label">SYSTEM</span>
+    <ul class="nav-list" role="list">
+      <li>
+        <a href="/status" target="_blank" rel="noopener noreferrer" class="nav-item nav-item-status">
+          <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          <span class="nav-label">Public status</span>
+          <svg class="nav-external" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </a>
+      </li>
+    </ul>
+
+    <!-- Promo card -->
+    <div class="promo-card">
+      <div class="promo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </div>
+      <strong class="promo-title">Self-hosted &amp; free</strong>
+      <p class="promo-text">Analytics + uptime on Cloudflare's free tier. No cookies, no IPs stored.</p>
+      <a href="https://github.com/cypher1ravi/pulse-analytics" target="_blank" rel="noopener noreferrer" class="promo-btn">View source</a>
+    </div>
+
+    <!-- Footer -->
+    <div class="sidebar-footer">
+      <div class="footer-avatar" aria-hidden="true">RC</div>
+      <div class="footer-info">
+        <span class="footer-name">Ravindra Chaubey</span>
+        <span class="footer-handle" id="sidebar-site-handle">ravindrachaubey.vercel.app</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN WRAPPER ─────────────────────────────────────────── -->
+  <div class="main-wrapper">
+
+    <!-- ─── TOP BAR ──────────────────────────────────────────── -->
+    <header class="topbar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li>Pulse</li>
+          <li>Stats</li>
+          <li aria-current="page">Overview</li>
+        </ol>
+      </nav>
+
+      <div class="topbar-right">
+        <!-- Site Picker -->
+        <div class="site-picker-wrap">
+          <select class="site-picker" id="site-picker" aria-label="Select site">
+            <option value="ravindrachaubey.vercel.app">Portfolio</option>
+          </select>
+        </div>
+
+        <div class="search-pill">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search" class="search-input" placeholder="Search pages, sources…" aria-label="Search pages, sources…">
+        </div>
+
+        <button class="btn-theme" id="theme-toggle" aria-label="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <div class="topbar-avatar" aria-hidden="true">RC</div>
+      </div>
+    </header>
+
+    <!-- ─── CONTENT ──────────────────────────────────────────── -->
+    <main class="content">
+
+      <!-- Page header -->
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 class="page-title" id="page-title">Stats</h1>
+          <p class="page-subtitle" id="page-subtitle">Since &mdash; &middot; &mdash; views</p>
+        </div>
+        <div class="page-header-right">
+          <div class="range-chips" id="range-chips-wrap" role="radiogroup" aria-label="Date range">
+            <button class="range-chip" role="radio" aria-checked="false" data-days="7">7d</button>
+            <button class="range-chip selected" role="radio" aria-checked="true" data-days="30">30d</button>
+            <button class="range-chip" role="radio" aria-checked="false" data-days="90">90d</button>
+            <button class="range-chip" role="radio" aria-checked="false" data-days="365">1y</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs-wrapper">
+        <div class="tabs" role="tablist" aria-label="Sections">
+          <button role="tab" class="tab active" aria-selected="true"  aria-controls="panel-overview" id="tab-overview"  tabindex="0">Overview</button>
+          <button role="tab" class="tab"        aria-selected="false" aria-controls="panel-pages"    id="tab-pages"    tabindex="-1">Pages</button>
+          <button role="tab" class="tab"        aria-selected="false" aria-controls="panel-sources"  id="tab-sources"  tabindex="-1">Sources</button>
+          <button role="tab" class="tab"        aria-selected="false" aria-controls="panel-events"   id="tab-events"   tabindex="-1">Events</button>
+          <button role="tab" class="tab"        aria-selected="false" aria-controls="panel-uptime"   id="tab-uptime"   tabindex="-1">Uptime</button>
+          <button role="tab" class="tab"        aria-selected="false" aria-controls="panel-sites"    id="tab-sites"    tabindex="-1">Sites</button>
+        </div>
+      </div>
+
+      <!-- Error banner (hidden by default) -->
+      <div class="error-banner" id="error-banner" role="alert" hidden>
+        <span class="error-text">Couldn't load stats.</span>
+        <button class="error-retry" id="btn-retry">Retry</button>
+      </div>
+
+      <!-- ═══ OVERVIEW PANEL ═══════════════════════════════════ -->
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="tab-panel active">
+
+        <!-- KPI row -->
+        <div class="kpi-row">
+          <div class="kpi-card kpi-sage" id="kpi-views">
+            <span class="kpi-label">Page views · 30 days</span>
+            <span class="kpi-number" data-value="0">
+              <span class="shimmer shimmer-number" aria-hidden="true"></span>
+            </span>
+          </div>
+          <div class="kpi-card kpi-peach" id="kpi-visitors">
+            <span class="kpi-label">Unique visitors</span>
+            <span class="kpi-number" data-value="0">
+              <span class="shimmer shimmer-number" aria-hidden="true"></span>
+            </span>
+          </div>
+          <div class="kpi-card kpi-butter" id="kpi-countries">
+            <span class="kpi-label">Countries reached</span>
+            <span class="kpi-number" data-value="0">
+              <span class="shimmer shimmer-number" aria-hidden="true"></span>
+            </span>
+          </div>
+          <div class="kpi-card kpi-sky" id="kpi-avg">
+            <span class="kpi-label">A day, on average</span>
+            <span class="kpi-number" data-value="0">
+              <span class="shimmer shimmer-number" aria-hidden="true"></span>
+              <span class="kpi-suffix">views</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Chart row -->
+        <div class="chart-row">
+          <!-- Traffic area chart -->
+          <div class="card card-chart card-traffic">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Traffic</h2>
+                <span class="card-caption">Views each day</span>
+              </div>
+              <div class="chart-toggle" role="group" aria-label="Chart metric">
+                <button class="toggle-btn active" data-metric="views">Views</button>
+                <button class="toggle-btn" data-metric="visitors">Visitors</button>
+              </div>
+            </div>
+            <div class="chart-container" id="chart-traffic">
+              <svg role="img" aria-label="Traffic chart: loading" class="chart-svg">
+                <!-- Rendered by JS -->
+              </svg>
+              <div class="shimmer shimmer-chart" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Radial chart -->
+          <div class="card card-chart card-radial">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">When people visit</h2>
+                <span class="card-caption">Views by hour · your timezone</span>
+              </div>
+            </div>
+            <div class="chart-container" id="chart-radial">
+              <svg role="img" aria-label="Radial chart: loading" class="chart-svg radial-svg">
+                <!-- Rendered by JS -->
+              </svg>
+              <div class="shimmer shimmer-chart shimmer-radial" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lists row -->
+        <div class="lists-row">
+          <!-- Top pages -->
+          <div class="card card-list">
+            <div class="card-header">
+              <h2 class="card-title">Top pages</h2>
+              <button class="link-see-all" data-tab="tab-pages">See all ›</button>
+            </div>
+            <div class="list-container" id="list-pages">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Sources -->
+          <div class="card card-list">
+            <div class="card-header">
+              <h2 class="card-title">Sources</h2>
+              <button class="link-see-all" data-tab="tab-sources">See all ›</button>
+            </div>
+            <div class="list-container" id="list-sources">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Countries -->
+          <div class="card card-list">
+            <div class="card-header">
+              <h2 class="card-title">Countries</h2>
+              <button class="link-see-all" data-tab="tab-sources">See all ›</button>
+            </div>
+            <div class="list-container" id="list-countries">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty state (hidden by default) -->
+        <div class="empty-state" id="empty-state" hidden>
+          <p class="empty-text">No visits in this range yet</p>
+          <button class="empty-chip">Try a longer range</button>
+        </div>
+      </div>
+
+      <!-- ═══ PAGES PANEL ══════════════════════════════════════ -->
+      <div id="panel-pages" role="tabpanel" aria-labelledby="tab-pages" class="tab-panel" hidden>
+        <div class="detail-grid detail-pages">
+          <!-- Full-width pages list -->
+          <div class="card card-list card-full">
+            <div class="card-header">
+              <h2 class="card-title">All pages</h2>
+            </div>
+            <div class="list-container" id="list-pages-full">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Devices donut -->
+          <div class="card card-chart card-devices">
+            <div class="card-header">
+              <h2 class="card-title">Devices</h2>
+            </div>
+            <div class="chart-container" id="chart-devices">
+              <svg role="img" aria-label="Devices breakdown: loading" class="chart-svg donut-svg">
+                <!-- Rendered by JS -->
+              </svg>
+              <div class="shimmer shimmer-chart shimmer-radial" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Browsers bar list -->
+          <div class="card card-list card-browsers">
+            <div class="card-header">
+              <h2 class="card-title">Browsers</h2>
+            </div>
+            <div class="list-container" id="list-browsers">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SOURCES PANEL ════════════════════════════════════ -->
+      <div id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="tab-panel" hidden>
+        <div class="detail-grid detail-sources">
+          <!-- Referrers list -->
+          <div class="card card-list">
+            <div class="card-header">
+              <h2 class="card-title">Referrers</h2>
+            </div>
+            <div class="list-container" id="list-referrers">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Countries full list -->
+          <div class="card card-list">
+            <div class="card-header">
+              <h2 class="card-title">Countries</h2>
+            </div>
+            <div class="list-container" id="list-countries-full">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ EVENTS PANEL ═════════════════════════════════════ -->
+      <div id="panel-events" role="tabpanel" aria-labelledby="tab-events" class="tab-panel" hidden>
+        <div class="detail-grid detail-events">
+          <div class="card card-list card-full">
+            <div class="card-header">
+              <h2 class="card-title">Custom events</h2>
+            </div>
+            <div class="list-container" id="list-events">
+              <!-- Empty state for events -->
+              <div class="events-empty" id="events-empty">
+                <p class="empty-text">No custom events recorded yet</p>
+                <p class="events-hint">Track events from your site with:</p>
+                <pre class="events-code"><code>window.pulse("event_name")</code></pre>
+                <p class="events-hint">Events will appear here once triggered.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ UPTIME PANEL ═════════════════════════════════════ -->
+      <div id="panel-uptime" role="tabpanel" aria-labelledby="tab-uptime" class="tab-panel" hidden>
+        <!-- Uptime KPI row -->
+        <div class="kpi-row">
+          <div class="kpi-card kpi-sage" id="kpi-uptime-monitors">
+            <span class="kpi-label">Monitors up</span>
+            <span class="kpi-number" id="uptime-val-monitors">&mdash;</span>
+          </div>
+          <div class="kpi-card kpi-peach" id="kpi-uptime-pct">
+            <span class="kpi-label">Uptime · 30 days</span>
+            <span class="kpi-number" id="uptime-val-pct">&mdash;</span>
+          </div>
+          <div class="kpi-card kpi-butter" id="kpi-uptime-avg">
+            <span class="kpi-label">Avg response</span>
+            <span class="kpi-number" id="uptime-val-avg">&mdash;</span>
+          </div>
+          <div class="kpi-card kpi-sky" id="kpi-uptime-incidents">
+            <span class="kpi-label">Downtime days · 30 d</span>
+            <span class="kpi-number" id="uptime-val-incidents">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="card card-full">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Monitors</h2>
+              <span class="card-caption">Real-time status &amp; 30-day history</span>
+            </div>
+            <a href="/status" target="_blank" rel="noopener noreferrer" class="link-see-all">Public status page ↗</a>
+          </div>
+          <div id="uptime-monitors-list" class="uptime-monitors-list">
+            <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            <div class="shimmer shimmer-row" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SITES PANEL ══════════════════════════════════════ -->
+      <div id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" class="tab-panel" hidden>
+        <div class="detail-grid detail-events">
+          <!-- Sites & Monitors List Card -->
+          <div class="card card-full">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Tracked sites</h2>
+                <span class="card-caption">Sites allowed to send analytics, and their uptime checks</span>
+              </div>
+            </div>
+            <div id="sites-list" class="sites-list">
+              <div class="shimmer shimmer-row" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Add Forms Grid -->
+          <div class="forms-grid">
+            <!-- Add Site Form -->
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom: 14px;">Add a site</h2>
+              <form id="form-add-site" class="admin-form">
+                <div class="form-group">
+                  <label for="input-site-domain">Domain</label>
+                  <input type="text" id="input-site-domain" class="form-input" placeholder="myapp.vercel.app" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <div class="form-group">
+                  <label for="input-site-name">Name</label>
+                  <input type="text" id="input-site-name" class="form-input" placeholder="My App" required>
+                </div>
+                <div class="form-group form-checkbox">
+                  <label>
+                    <input type="checkbox" id="check-site-monitor" checked>
+                    <span>Also monitor uptime (https://&lt;domain&gt;/)</span>
+                  </label>
+                </div>
+                <div id="site-form-msg" class="form-msg" hidden></div>
+                <button type="submit" class="btn-primary">Add site</button>
+              </form>
+            </div>
+
+            <!-- Add Monitor Form -->
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom: 14px;">Add a monitor</h2>
+              <form id="form-add-monitor" class="admin-form">
+                <div class="form-group">
+                  <label for="input-mon-name">Name</label>
+                  <input type="text" id="input-mon-name" class="form-input" placeholder="API Health" required>
+                </div>
+                <div class="form-group">
+                  <label for="input-mon-url">URL (https://)</label>
+                  <input type="url" id="input-mon-url" class="form-input" placeholder="https://myapp.vercel.app/api/health" required>
+                </div>
+                <div class="form-group">
+                  <label for="select-mon-site">Belongs to site (optional)</label>
+                  <select id="select-mon-site" class="form-input">
+                    <option value="">None (standalone / uptime-only)</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="input-mon-status">Expected status (optional)</label>
+                    <input type="number" id="input-mon-status" class="form-input" placeholder="200" min="100" max="599">
+                  </div>
+                  <div class="form-group">
+                    <label for="input-mon-contain">Page must contain (optional)</label>
+                    <input type="text" id="input-mon-contain" class="form-input" placeholder='"ok":true'>
+                  </div>
+                </div>
+                <div id="mon-form-msg" class="form-msg" hidden></div>
+                <button type="submit" class="btn-primary">Add monitor</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ─── LIVE BAR ─────────────────────────────────────────── -->
+    <div class="live-bar" aria-live="polite">
+      <div class="live-left">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="live-count"><strong id="live-visitors">0</strong> visitors right now</span>
+        <span class="live-ago" id="live-ago">updated 0 s ago</span>
+      </div>
+      <div class="live-center">
+        <span class="live-time live-elapsed" id="live-elapsed">0:00</span>
+        <div class="live-track">
+          <div class="live-progress" id="live-progress"></div>
+        </div>
+        <span class="live-time live-total">0:30</span>
+      </div>
+      <div class="live-right">
+        <button class="btn-refresh" id="btn-refresh" aria-label="Refresh stats">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+        <span class="live-range" id="live-range">Last 30 days</span>
+      </div>
+    </div>
+
+  </div><!-- /.main-wrapper -->
+
+  <!-- Admin Token Dialog -->
+  <dialog id="dialog-admin-token" class="admin-dialog">
+    <form method="dialog" id="form-admin-token" class="dialog-card">
+      <h3 class="dialog-title">Admin Authentication</h3>
+      <p class="dialog-text">Enter your <code>ADMIN_TOKEN</code> to manage sites and monitors.</p>
+      <div class="form-group">
+        <input type="password" id="input-admin-token" class="form-input" placeholder="Paste ADMIN_TOKEN" required autocomplete="current-password">
+      </div>
+      <div id="dialog-token-msg" class="form-msg" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" id="btn-cancel-token">Cancel</button>
+        <button type="submit" class="btn-primary" id="btn-save-token">Save and continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

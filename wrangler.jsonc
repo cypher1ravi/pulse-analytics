@@ -16,18 +16,20 @@
 		}
 	],
 	"vars": {
-		// Hostnames allowed to send events (comma-separated). Empty = allow any (dev only).
-		"ALLOWED_SITES": "ravindrachaubey.vercel.app",
 		// "true" = anyone can read /api/stats (public dashboard). Otherwise set the STATS_TOKEN secret.
 		"PUBLIC_STATS": "true",
 		// Delete events older than this many days (daily cron).
-		"RETENTION_DAYS": "400"
+		"RETENTION_DAYS": "400",
+		"UPTIME_RETENTION_DAYS": "90",
+		"CHECK_TIMEOUT_MS": "10000",
+		"RETRY_DELAY_MS": "3000",
+		"STATUS_PAGE_TITLE": "Ravindra's services"
 	},
-	// Secrets (set with `npx wrangler secret put NAME`): VISITOR_SALT, optional STATS_TOKEN
-	// Daily clean-up of old events (03:00 UTC).
+	// Secrets (set with `npx wrangler secret put NAME`): VISITOR_SALT, optional STATS_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ADMIN_TOKEN
+	// Scheduled checks every minute + daily cleanup.
 	"triggers": {
 		"crons": [
-			"0 3 * * *"
+			"* * * * *"
 		]
 	},
 	"observability": {

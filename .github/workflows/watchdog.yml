@@ -1,0 +1,28 @@
+name: Watchdog
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check-pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Pulse Healthcheck
+        id: ping
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 15 "https://pulse-analytics.ravindrachaubey.workers.dev/healthz"
+
+      - name: Send Telegram Alert on Failure
+        if: steps.ping.outcome != 'success'
+        run: |
+          if [ -n "${{ secrets.TELEGRAM_BOT_TOKEN }}" ] && [ -n "${{ secrets.TELEGRAM_CHAT_ID }}" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+              -d chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
+              -d text="🚨 Pulse Watchdog Alert: Pulse Analytics health check failed or timed out at https://pulse-analytics.ravindrachaubey.workers.dev/healthz"
+          else
+            echo "Pulse health check failed, but TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID repository secret is not set."
+          fi
+          exit 1
