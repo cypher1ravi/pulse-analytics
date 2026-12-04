@@ -740,10 +740,6 @@ button svg, a svg {
   overflow: visible;
 }
 
-.radial-svg {
-  height: 260px;
-}
-
 .chart-empty-text,
 .list-empty-text {
   font-size: 13px;

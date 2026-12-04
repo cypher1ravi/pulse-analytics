@@ -19,9 +19,12 @@ export async function getStats(db: D1Database, site: string, days: number, now =
 
   const [totals, daily, pages, referrers, countries, devices, browsers, events, hours] = await db.batch<Row>([
     db.prepare(`SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE ${where}`).bind(site, since),
+    // Days are bucketed in the viewer's timezone, like the hourly chart below.
     db
-      .prepare(`SELECT substr(ts, 1, 10) AS day, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE ${where} GROUP BY day ORDER BY day`)
-      .bind(site, since),
+      .prepare(
+        `SELECT date(ts, ?3) AS day, COUNT(*) AS views, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE ${where} GROUP BY day ORDER BY day`,
+      )
+      .bind(site, since, tzModifier),
     top("path"),
     top("referrer"),
     top("country"),

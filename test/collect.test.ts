@@ -23,6 +23,21 @@ function setup(vars: Partial<Env> = {}) {
   return { db, env, app, collect };
 }
 
+test("stats: daily and hourly buckets both use the viewer's timezone", async () => {
+  const { db } = setup();
+  const { getStats } = await import("../src/stats.ts");
+  // 20:30 UTC on 20 Nov is 02:00 on 21 Nov in India (+330 minutes)
+  db.sqlite
+    .prepare("INSERT INTO events (ts, site, path, event, visitor_id) VALUES ('2026-11-20T20:30:00.000Z', 'example.com', '/', 'pageview', 'v')")
+    .run();
+  const now = new Date("2026-11-22T00:00:00.000Z");
+  const utc = await getStats(db as unknown as Env["DB"], "example.com", 7, now, 0);
+  assert.deepEqual(utc.daily.map((d) => d.day), ["2026-11-20"]);
+  const ist = await getStats(db as unknown as Env["DB"], "example.com", 7, now, 330);
+  assert.deepEqual(ist.daily.map((d) => d.day), ["2026-11-21"]);
+  assert.deepEqual(ist.hours.map((h) => h.hour), [2]);
+});
+
 test("stores a page view sent as text/plain (sendBeacon) without any IP", async () => {
   const { db, collect } = setup();
   const res = await collect({ site: "www.Example.com", path: "/blog?utm=x#top", referrer: "https://google.com/search?q=1", screen_w: 1440 });

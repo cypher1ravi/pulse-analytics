@@ -66,14 +66,14 @@ export function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-/** Round up to a "nice" Y-axis maximum. */
+/** Round up to a "nice" Y-axis maximum that hugs the data and halves to a whole number
+ *  (the chart labels 0, max/2 and max): 3 → 4, 4 → 4, 7 → 8, 13 → 20, 180 → 200. */
 export function niceMax(n) {
-  if (n <= 0) return 10;
-  const steps = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
-  for (const s of steps) {
-    if (n <= s) return s;
-  }
-  // For very large values, round up to the nearest power-of-10 multiple
+  if (n <= 0) return 2;
+  if (n <= 10) return Math.ceil(n / 2) * 2;
   const mag = Math.pow(10, Math.floor(Math.log10(n)));
-  return Math.ceil(n / mag) * mag;
+  for (const f of [1, 2, 4, 5, 6, 8, 10]) {
+    if (n <= f * mag) return f * mag;
+  }
+  return 10 * mag;
 }

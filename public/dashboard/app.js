@@ -1,5 +1,5 @@
 import { fmtNum, fmtDate, countryName, countryFlag, esc } from "./format.js";
-import { areaChart, radialHours, barList, donutChart } from "./charts.js";
+import { areaChart, hourBars, barList, donutChart } from "./charts.js";
 
 // State
 const state = {
@@ -18,13 +18,15 @@ const state = {
 
 const TABS = ["overview", "pages", "sources", "events", "uptime", "sites"];
 
-/** The API only returns days that had visits; fill the gaps with 0 so the chart shows quiet days. */
+/** The API only returns days that had visits; fill the gaps with 0 so the chart shows quiet days.
+ *  Days are local dates, matching the server, which groups by the tz we send. */
 function fillDays(daily, days) {
   const byDay = new Map(daily.map((d) => [d.day, d]));
   const out = [];
   const today = new Date();
   for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i)).toISOString().slice(0, 10);
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     out.push(byDay.get(day) ?? { day, views: 0, visitors: 0 });
   }
   return out;
@@ -210,8 +212,10 @@ function renderHeaderAndKpis() {
   setKpiValue("kpi-visitors", fmtNum(stats.visitors));
   const countryCount = stats.countries ? stats.countries.length : 0;
   setKpiValue("kpi-countries", countryCount >= 10 ? "10+" : String(countryCount));
-  const avg = Math.round(stats.views / Math.max(state.days, 1));
-  setKpiValue("kpi-avg", fmtNum(avg), " views");
+  // One decimal for small numbers, so 20 views in 30 days reads 0.7, not 1.
+  const avg = stats.views / Math.max(state.days, 1);
+  const avgRounded = avg < 10 ? Math.round(avg * 10) / 10 : Math.round(avg);
+  setKpiValue("kpi-avg", fmtNum(avgRounded), avgRounded === 1 ? " view" : " views");
 
   const emptyEl = document.getElementById("empty-state");
   if (emptyEl) {
@@ -700,9 +704,9 @@ function renderCharts() {
     areaChart(trafficContainer, stats.daily, state.metric);
   }
 
-  const radialContainer = document.getElementById("chart-radial");
-  if (radialContainer) {
-    radialHours(radialContainer, stats.hours || []);
+  const hoursContainer = document.getElementById("chart-hours");
+  if (hoursContainer) {
+    hourBars(hoursContainer, stats.hours || []);
   }
 
   const devicesContainer = document.getElementById("chart-devices");

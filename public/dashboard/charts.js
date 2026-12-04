@@ -1,7 +1,6 @@
 import { esc, fmtNum, fmtPct, fmtDate, fmtDateFull, fmtHour, fmtHourRange, niceMax } from "./format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const RADIAL_PALETTE = ["#E07A5F", "#F2A65A", "#F6D36B", "#9BC59D", "#8FB8DE", "#B7A6D9"];
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -120,10 +119,14 @@ export function areaChart(container, daily = [], metric = "views") {
   const values = daily.map((d) => Number(d[metric] ?? 0));
   const rawMax = Math.max(...values, 0);
   const yMax = niceMax(rawMax);
-  const yMid = Math.round(yMax / 2);
+  const yMid = yMax / 2;
+
+  // A bar per day shows whole counts honestly; a curve over 365 days reads better as a line.
+  const asBars = daily.length <= 90;
+  const band = chartW / daily.length;
 
   const points = daily.map((d, i) => {
-    const x = padLeft + (i / Math.max(daily.length - 1, 1)) * chartW;
+    const x = asBars ? padLeft + (i + 0.5) * band : padLeft + (i / Math.max(daily.length - 1, 1)) * chartW;
     const val = Number(d[metric] ?? 0);
     const y = padTop + chartH - (val / yMax) * chartH;
     return { x, y, val, data: d };
@@ -187,23 +190,40 @@ export function areaChart(container, daily = [], metric = "views") {
     svg.appendChild(txt);
   }
 
-  // Area path
-  const area = svgEl("path", {
-    d: areaPath,
-    fill: `url(#${gradId})`,
-  });
-  svg.appendChild(area);
-
-  // Stroke line path
-  const line = svgEl("path", {
-    d: curvePath,
-    fill: "none",
-    stroke: "var(--accent)",
-    "stroke-width": "2.5",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-  });
-  svg.appendChild(line);
+  const barEls = [];
+  if (asBars) {
+    const barW = Math.max(Math.min(band * 0.7, 18), 2);
+    for (const p of points) {
+      if (p.val <= 0) {
+        barEls.push(null);
+        continue;
+      }
+      const h = Math.max(baselineY - p.y, 2);
+      const rect = svgEl("rect", {
+        x: (p.x - barW / 2).toFixed(1),
+        y: (baselineY - h).toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: Math.min(3, barW / 2),
+        fill: "var(--accent)",
+        "fill-opacity": "0.8",
+      });
+      svg.appendChild(rect);
+      barEls.push(rect);
+    }
+  } else {
+    svg.appendChild(svgEl("path", { d: areaPath, fill: `url(#${gradId})` }));
+    svg.appendChild(
+      svgEl("path", {
+        d: curvePath,
+        fill: "none",
+        stroke: "var(--accent)",
+        "stroke-width": "2.5",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      }),
+    );
+  }
 
   // X-axis labels (~5 evenly spaced)
   const xLabelCount = Math.min(5, daily.length);
@@ -220,7 +240,7 @@ export function areaChart(container, daily = [], metric = "views") {
   for (const idx of labeledIndices) {
     const pt = points[idx];
     const txt = svgEl("text", {
-      x: pt.x,
+      x: idx === 0 ? padLeft : idx === last ? width - padRight : pt.x,
       y: height - 8,
       fill: "var(--ink-3)",
       "font-size": "11",
@@ -277,9 +297,14 @@ export function areaChart(container, daily = [], metric = "views") {
     guideLine.setAttribute("x2", closest.x);
     guideLine.style.display = "block";
 
-    hoverDot.setAttribute("cx", closest.x);
-    hoverDot.setAttribute("cy", closest.y);
-    hoverDot.style.display = "block";
+    if (asBars) {
+      const hi = points.indexOf(closest);
+      barEls.forEach((b, i) => b?.setAttribute("fill-opacity", i === hi ? "1" : "0.8"));
+    } else {
+      hoverDot.setAttribute("cx", closest.x);
+      hoverDot.setAttribute("cy", closest.y);
+      hoverDot.style.display = "block";
+    }
 
     const screenX = rect.left + (closest.x / width) * rect.width;
     const screenY = rect.top + (closest.y / height) * rect.height;
@@ -289,12 +314,15 @@ export function areaChart(container, daily = [], metric = "views") {
     showTooltip(tipHtml, screenX, screenY);
   }
 
-  svg.addEventListener("mousemove", (e) => handlePointer(e.clientX, e.clientY));
-  svg.addEventListener("mouseleave", () => {
+  function clearHover() {
     guideLine.style.display = "none";
     hoverDot.style.display = "none";
+    barEls.forEach((b) => b?.setAttribute("fill-opacity", "0.8"));
     hideTooltip();
-  });
+  }
+
+  svg.addEventListener("mousemove", (e) => handlePointer(e.clientX, e.clientY));
+  svg.addEventListener("mouseleave", clearHover);
   svg.addEventListener("touchstart", (e) => {
     if (e.touches.length > 0) {
       handlePointer(e.touches[0].clientX, e.touches[0].clientY);
@@ -305,161 +333,132 @@ export function areaChart(container, daily = [], metric = "views") {
       handlePointer(e.touches[0].clientX, e.touches[0].clientY);
     }
   }, { passive: true });
-  svg.addEventListener("touchend", () => {
-    guideLine.style.display = "none";
-    hoverDot.style.display = "none";
-    hideTooltip();
-  });
+  svg.addEventListener("touchend", clearHover);
 
   container.appendChild(svg);
 }
 
 /**
- * Radial 24-hour clock chart.
+ * Views by hour of day: 24 columns in one colour, the busiest hour highlighted.
  */
-export function radialHours(container, hours = []) {
+export function hourBars(container, hours = []) {
   container.innerHTML = "";
 
-  const size = 280;
-  const center = size / 2;
-  const innerR = 58;
-  const maxBarLen = 62;
+  const byHour = new Map(hours.map((h) => [Number(h.hour), Number(h.views ?? 0)]));
+  const values = Array.from({ length: 24 }, (_, i) => byHour.get(i) ?? 0);
+  const peakViews = Math.max(...values);
+  const peakHour = values.indexOf(peakViews);
+  const total = values.reduce((a, b) => a + b, 0);
 
-  // Build a complete 24-element array [0..23]
-  const hourMap = new Map();
-  for (const h of hours) {
-    hourMap.set(Number(h.hour), Number(h.views ?? 0));
+  if (total === 0) {
+    container.innerHTML = `<div class="chart-empty-text">No visits yet</div>`;
+    return;
   }
 
-  const fullHours = [];
-  let peakHour = 0;
-  let peakViews = 0;
-  for (let i = 0; i < 24; i++) {
-    const v = hourMap.get(i) ?? 0;
-    fullHours.push({ hour: i, views: v });
-    if (v > peakViews) {
-      peakViews = v;
-      peakHour = i;
-    }
-  }
+  const width = container.clientWidth || 320;
+  const height = 220;
+  const padX = 4;
+  const padTop = 44;
+  const padBottom = 24;
+  const chartW = width - padX * 2;
+  const chartH = height - padTop - padBottom;
+  const baselineY = padTop + chartH;
+  const band = chartW / 24;
+  const barW = Math.max(band * 0.62, 2);
 
   const svg = svgEl("svg", {
-    viewBox: `0 0 ${size} ${size}`,
-    class: "chart-svg radial-chart-svg",
+    viewBox: `0 0 ${width} ${height}`,
+    class: "chart-svg hour-chart-svg",
     role: "img",
-    "aria-label": `Hourly traffic: peak at ${fmtHour(peakHour)} with ${fmtNum(peakViews)} views`,
+    "aria-label": `Views by hour: busiest ${fmtHourRange(peakHour)} with ${fmtNum(peakViews)} views`,
   });
 
-  // Center dashed ring
-  const centerRing = svgEl("circle", {
-    cx: center,
-    cy: center,
-    r: innerR - 6,
-    fill: "none",
-    stroke: "var(--line)",
-    "stroke-width": "1",
-    "stroke-dasharray": "3 3",
-  });
-  svg.appendChild(centerRing);
-
-  // Center text (peak hour)
-  const centerPeakTxt = svgEl("text", {
-    x: center,
-    y: center - 2,
-    "text-anchor": "middle",
-    "font-size": "20",
-    "font-weight": "700",
+  // Summary line: the answer first, the chart as evidence
+  const summary = svgEl("text", {
+    x: padX,
+    y: 16,
     fill: "var(--ink)",
+    "font-size": "15",
+    "font-weight": "700",
     "font-family": "Quicksand, sans-serif",
   });
-  centerPeakTxt.textContent = peakViews > 0 ? fmtHour(peakHour) : "—";
-  svg.appendChild(centerPeakTxt);
+  summary.textContent = `Busiest ${fmtHourRange(peakHour)}`;
+  svg.appendChild(summary);
 
-  const centerSubTxt = svgEl("text", {
-    x: center,
-    y: center + 16,
-    "text-anchor": "middle",
-    "font-size": "11",
-    "font-weight": "500",
+  const sub = svgEl("text", {
+    x: padX,
+    y: 34,
     fill: "var(--ink-3)",
+    "font-size": "11.5",
     "font-family": "Quicksand, sans-serif",
   });
-  centerSubTxt.textContent = "peak hour";
-  svg.appendChild(centerSubTxt);
+  sub.textContent = `${fmtNum(peakViews)} of ${fmtNum(total)} views`;
+  svg.appendChild(sub);
 
-  // Clock labels at 00, 06, 12, 18
-  const clockLabels = [
-    { label: "00", angle: -90 },
-    { label: "06", angle: 0 },
-    { label: "12", angle: 90 },
-    { label: "18", angle: 180 },
-  ];
-  const labelR = innerR + maxBarLen + 14;
+  // Baseline
+  svg.appendChild(
+    svgEl("line", { x1: padX, y1: baselineY, x2: width - padX, y2: baselineY, stroke: "var(--line)", "stroke-width": "1" }),
+  );
 
-  for (const cl of clockLabels) {
-    const rad = (cl.angle * Math.PI) / 180;
-    const lx = center + labelR * Math.cos(rad);
-    const ly = center + labelR * Math.sin(rad) + 4;
-    const txt = svgEl("text", {
-      x: lx,
-      y: ly,
-      "text-anchor": "middle",
-      "font-size": "11",
-      fill: "var(--ink-3)",
-      "font-family": "Quicksand, sans-serif",
-    });
-    txt.textContent = cl.label;
-    svg.appendChild(txt);
-  }
+  values.forEach((v, i) => {
+    const cx = padX + (i + 0.5) * band;
+    const isPeak = v === peakViews;
+    const h = v > 0 ? Math.max((v / peakViews) * chartH, 3) : 0;
 
-  // 24 radial bars
-  // Angle: hour 0 is top (-90 degrees), hour 6 is right (0 deg), hour 12 is bottom (90 deg), hour 18 is left (180 deg)
-  const degStep = 360 / 24; // 15 degrees per hour
-  const barStrokeWidth = 7;
-
-  fullHours.forEach((h, i) => {
-    const angleDeg = -90 + i * degStep;
-    const angleRad = (angleDeg * Math.PI) / 180;
-
-    const ratio = peakViews > 0 ? h.views / peakViews : 0;
-    const barLen = Math.max(ratio * maxBarLen, 4);
-
-    const x1 = center + innerR * Math.cos(angleRad);
-    const y1 = center + innerR * Math.sin(angleRad);
-    const x2 = center + (innerR + barLen) * Math.cos(angleRad);
-    const y2 = center + (innerR + barLen) * Math.sin(angleRad);
-
-    const isPeak = h.views > 0 && h.views === peakViews;
-    const color = isPeak ? "var(--accent)" : RADIAL_PALETTE[i % RADIAL_PALETTE.length];
-    const opacity = isPeak ? "1" : "0.85";
-
-    const bar = svgEl("line", {
-      x1: x1.toFixed(1),
-      y1: y1.toFixed(1),
-      x2: x2.toFixed(1),
-      y2: y2.toFixed(1),
-      stroke: color,
-      "stroke-width": barStrokeWidth,
-      "stroke-linecap": "round",
-      "stroke-opacity": opacity,
-      class: "radial-bar",
-      style: "cursor: pointer; transition: stroke-width 0.15s ease;",
+    // Full-height hit area so empty hours still show a tooltip
+    const hit = svgEl("rect", {
+      x: (padX + i * band).toFixed(1),
+      y: padTop,
+      width: band.toFixed(1),
+      height: chartH,
+      fill: "transparent",
+      style: "cursor: default;",
     });
 
-    bar.addEventListener("mouseenter", () => {
-      bar.setAttribute("stroke-width", String(barStrokeWidth + 2));
-      const tipHtml = `<strong>${fmtHourRange(h.hour)}</strong><br>${fmtNum(h.views)} views`;
-      const rect = bar.getBoundingClientRect();
-      showTooltip(tipHtml, rect.left + rect.width / 2, rect.top);
-    });
+    let bar = null;
+    if (h > 0) {
+      bar = svgEl("rect", {
+        x: (cx - barW / 2).toFixed(1),
+        y: (baselineY - h).toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: Math.min(2.5, barW / 2),
+        fill: "var(--accent)",
+        "fill-opacity": isPeak ? "1" : "0.4",
+        style: "pointer-events: none;",
+      });
+      svg.appendChild(bar);
+    }
 
-    bar.addEventListener("mouseleave", () => {
-      bar.setAttribute("stroke-width", String(barStrokeWidth));
+    hit.addEventListener("mouseenter", () => {
+      bar?.setAttribute("fill-opacity", "1");
+      const rect = hit.getBoundingClientRect();
+      showTooltip(
+        `<strong>${fmtHourRange(i)}</strong><br>${fmtNum(v)} ${v === 1 ? "view" : "views"}`,
+        rect.left + rect.width / 2,
+        rect.top + rect.height - (h / chartH) * rect.height, // top of the bar
+      );
+    });
+    hit.addEventListener("mouseleave", () => {
+      bar?.setAttribute("fill-opacity", isPeak ? "1" : "0.4");
       hideTooltip();
     });
-
-    svg.appendChild(bar);
+    svg.appendChild(hit);
   });
+
+  // Hour labels every 6 hours
+  for (const hr of [0, 6, 12, 18]) {
+    const txt = svgEl("text", {
+      x: (padX + (hr + 0.5) * band).toFixed(1),
+      y: height - 6,
+      fill: "var(--ink-3)",
+      "font-size": "11",
+      "text-anchor": "middle",
+      "font-family": "Quicksand, sans-serif",
+    });
+    txt.textContent = fmtHour(hr);
+    svg.appendChild(txt);
+  }
 
   container.appendChild(svg);
 }

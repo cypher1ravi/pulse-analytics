@@ -242,7 +242,7 @@
             </span>
           </div>
           <div class="kpi-card kpi-peach" id="kpi-visitors">
-            <span class="kpi-label">Unique visitors</span>
+            <span class="kpi-label" title="One visit = one person on one day. For privacy, visitor IDs reset every day, so someone who comes back on another day counts as a new visit.">Visits</span>
             <span class="kpi-number" data-value="0">
               <span class="shimmer shimmer-number" aria-hidden="true"></span>
             </span>
@@ -284,18 +284,15 @@
             </div>
           </div>
 
-          <!-- Radial chart -->
+          <!-- Views by hour -->
           <div class="card card-chart card-radial">
             <div class="card-header">
               <div class="card-title-group">
                 <h2 class="card-title">When people visit</h2>
-                <span class="card-caption">Views by hour · your timezone</span>
+                <span class="card-caption">Views by hour of day · your timezone</span>
               </div>
             </div>
-            <div class="chart-container" id="chart-radial">
-              <svg role="img" aria-label="Radial chart: loading" class="chart-svg radial-svg">
-                <!-- Rendered by JS -->
-              </svg>
+            <div class="chart-container" id="chart-hours">
               <div class="shimmer shimmer-chart shimmer-radial" aria-hidden="true"></div>
             </div>
           </div>
