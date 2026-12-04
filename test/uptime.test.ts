@@ -126,18 +126,23 @@ test("scheduled handler: runs checks every call, analytics cleanup only at 03:00
     RETRY_DELAY_MS: "10",
   } as Env;
 
+  // Ages are relative to the fixed scheduled times below, not the real clock,
+  // so the test gives the same result whatever day it runs.
+  const day0 = new Date("2026-11-21T00:00:00.000Z").getTime();
+  const fortyDaysEarlier = new Date(day0 - 40 * 86_400_000).toISOString();
+
   // Insert old analytics event (> 30 days) and recent analytics event
   const insertEvent = db.sqlite.prepare(
     "INSERT INTO events (ts, site, path, event, visitor_id) VALUES (?, 'example.com', '/', 'pageview', 'x')",
   );
-  insertEvent.run(new Date(Date.now() - 40 * 86_400_000).toISOString());
-  insertEvent.run(new Date().toISOString());
+  insertEvent.run(fortyDaysEarlier);
+  insertEvent.run(new Date(day0).toISOString());
 
   // Insert old check (> 30 days)
   const insertCheck = db.sqlite.prepare(
     "INSERT INTO checks (ts, monitor, url, up) VALUES (?, 'OldMonitor', 'https://example.com', 1)",
   );
-  insertCheck.run(new Date(Date.now() - 40 * 86_400_000).toISOString());
+  insertCheck.run(fortyDaysEarlier);
 
   // Disable seed monitors in D1 for this test so it doesn't make external network requests
   db.sqlite.prepare("UPDATE monitors SET enabled = 0").run();

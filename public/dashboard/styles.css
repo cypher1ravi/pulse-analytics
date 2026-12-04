@@ -130,9 +130,12 @@ button svg, a svg {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
   transition: width 180ms var(--ease), min-width 180ms var(--ease);
   z-index: 20;
 }
+.sidebar::-webkit-scrollbar { display: none; }
+.sidebar > * { flex-shrink: 0; }
 
 .sidebar-brand {
   display: flex;
@@ -263,29 +266,18 @@ button svg, a svg {
 /* Promo card */
 .promo-card {
   background: var(--card-peach);
-  border-radius: 16px;
-  padding: 16px 14px;
-  text-align: center;
+  border-radius: 14px;
+  padding: 12px 14px;
   margin-top: auto;
   margin-bottom: 12px;
 }
 
-.promo-icon {
-  width: 36px;
-  height: 36px;
-  margin: 0 auto 6px;
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .promo-title {
   display: block;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .promo-text {
@@ -293,23 +285,22 @@ button svg, a svg {
   font-weight: 500;
   color: var(--ink-2);
   line-height: 1.4;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
 }
 
 .promo-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 16px;
-  background: var(--accent);
-  color: var(--accent-ink);
   font-size: 12px;
   font-weight: 600;
-  border-radius: 999px;
+  color: var(--accent);
   text-decoration: none;
-  transition: opacity 180ms var(--ease);
 }
-.promo-btn:hover { opacity: 0.9; }
+.promo-btn:hover { text-decoration: underline; }
+
+/* Short screens: drop the promo so the nav never scrolls or clips */
+@media (max-height: 720px) {
+  .promo-card { display: none; }
+  .sidebar-footer { margin-top: auto; }
+}
 
 /* Sidebar footer */
 .sidebar-footer {
@@ -376,6 +367,7 @@ button svg, a svg {
 .sidebar.collapsed .sidebar-footer {
   justify-content: center;
   padding: 8px 0 0;
+  margin-top: auto;
 }
 
 /* ─── 4. MAIN WRAPPER & TOP BAR ────────────────────────────────── */
@@ -496,7 +488,7 @@ button svg, a svg {
 .content {
   max-width: 1280px;
   width: 100%;
-  padding: 16px 32px 110px; /* 110px padding for fixed live bar */
+  padding: 16px 32px 20px;
   margin: 0 auto;
 }
 
@@ -947,31 +939,32 @@ button svg, a svg {
 .empty-chip:hover { background: var(--line); }
 
 /* ─── 9. LIVE BAR ──────────────────────────────────────────────── */
+/* Sticks to the bottom of the viewport inside the content column; at the end
+   of the page it settles into normal flow, so it never covers content. */
 .live-bar {
-  position: fixed;
-  bottom: 16px;
-  left: calc(232px + 24px + 16px);
-  right: 16px;
+  position: sticky;
+  bottom: 12px;
+  width: calc(100% - 64px);
+  max-width: calc(1280px - 64px);
+  margin: 0 auto 12px;
   background: var(--surface);
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   box-shadow: var(--shadow-md);
-  padding: 12px 20px;
+  padding: 10px 12px 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  overflow: hidden;
   z-index: 30;
-}
-
-.sidebar.collapsed ~ .main-wrapper .live-bar {
-  left: calc(72px + 24px + 16px);
 }
 
 .live-left {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .live-dot {
@@ -996,41 +989,31 @@ button svg, a svg {
 .live-count strong { font-weight: 700; }
 
 .live-ago {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-3);
-  margin-left: 4px;
-}
-
-.live-center {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 400px;
-}
-
-.live-time {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--ink-3);
-  width: 28px;
-}
-
-.live-track {
-  flex: 1;
-  height: 4px;
-  background: var(--surface-2);
-  border-radius: 999px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin countdown line along the bottom edge of the bar */
+.live-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
 }
 
 .live-progress {
   height: 100%;
   width: 0%;
-  background: var(--accent);
-  border-radius: 999px;
-  transition: width 200ms linear;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: width 1s linear;
 }
 
 .live-right {
@@ -1041,8 +1024,8 @@ button svg, a svg {
 }
 
 .btn-refresh {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border: none;
   border-radius: 50%;
   background: var(--accent);
@@ -1621,9 +1604,7 @@ body:not(.loading) .shimmer {
   .sidebar .sidebar-footer {
     justify-content: center;
     padding: 8px 0 0;
-  }
-  .live-bar {
-    left: calc(72px + 24px + 16px);
+    margin-top: auto;
   }
   .chart-row {
     grid-template-columns: 1fr;
@@ -1710,16 +1691,16 @@ body:not(.loading) .shimmer {
     display: none;
   }
   .live-bar {
-    left: 12px;
-    right: 12px;
+    width: calc(100% - 24px);
     bottom: 68px; /* above mobile bottom nav */
-    padding: 8px 14px;
+    margin-bottom: 68px;
+    padding: 8px 8px 8px 14px;
   }
-  .live-center {
+  .live-ago {
     display: none;
   }
   .content {
-    padding: 12px 16px 140px;
+    padding: 12px 16px 16px;
   }
   .topbar {
     padding: 0 16px;

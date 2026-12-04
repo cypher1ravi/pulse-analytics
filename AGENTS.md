@@ -5,6 +5,7 @@ Read [docs/CONTEXT.md](docs/CONTEXT.md) first: architecture, data model, decisio
 ## Rules
 - **Privacy is the product.** Never store IP addresses, full referrer URLs, query strings or anything that identifies a person. Any new field must be anonymous by design.
 - **Stay inside Cloudflare's free tier.** Every new query must filter on `site` and `ts` (uses the `(site, ts)` index) or `(monitor, ts)`. Avoid per-request work that multiplies D1 writes.
+- **Event pipeline** (`src/events.ts`): anonymise in `/collect` before queueing (never put IPs or user agents in a message); keep writes idempotent (`event_id` + `INSERT OR IGNORE`); keep the direct-write fallback.
 - **15-monitor cap** (`MAX_MONITORS` in `src/uptime/monitor.ts`): D1 write budget (2 rollup writes per monitor per minute) and 50 subrequests per invocation.
 - **Never scan raw uptime history for reads.** Status comes from `checks_hourly` / `checks_daily`; `checks` holds failures only.
 - **Admin token.** All mutations to sites and monitors require `ADMIN_TOKEN` authentication with constant-time comparison, and return 403 when unset.

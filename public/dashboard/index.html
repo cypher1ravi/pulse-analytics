@@ -128,14 +128,9 @@
 
     <!-- Promo card -->
     <div class="promo-card">
-      <div class="promo-icon" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-        </svg>
-      </div>
       <strong class="promo-title">Self-hosted &amp; free</strong>
-      <p class="promo-text">Analytics + uptime on Cloudflare's free tier. No cookies, no IPs stored.</p>
-      <a href="https://github.com/cypher1ravi/pulse-analytics" target="_blank" rel="noopener noreferrer" class="promo-btn">View source</a>
+      <p class="promo-text">Cloudflare free tier. No cookies, no IPs stored.</p>
+      <a href="https://github.com/cypher1ravi/pulse-analytics" target="_blank" rel="noopener noreferrer" class="promo-btn">View source &rarr;</a>
     </div>
 
     <!-- Footer -->
@@ -563,23 +558,19 @@
       <div class="live-left">
         <span class="live-dot" aria-hidden="true"></span>
         <span class="live-count"><strong id="live-visitors">0</strong> visitors right now</span>
-        <span class="live-ago" id="live-ago">updated 0 s ago</span>
-      </div>
-      <div class="live-center">
-        <span class="live-time live-elapsed" id="live-elapsed">0:00</span>
-        <div class="live-track">
-          <div class="live-progress" id="live-progress"></div>
-        </div>
-        <span class="live-time live-total">0:30</span>
+        <span class="live-ago" id="live-ago">Updated just now</span>
       </div>
       <div class="live-right">
-        <button class="btn-refresh" id="btn-refresh" aria-label="Refresh stats">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <span class="live-range" id="live-range">Last 30 days</span>
+        <button class="btn-refresh" id="btn-refresh" aria-label="Refresh stats" title="Refresh now">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"/>
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
           </svg>
         </button>
-        <span class="live-range" id="live-range">Last 30 days</span>
+      </div>
+      <div class="live-track" aria-hidden="true">
+        <div class="live-progress" id="live-progress"></div>
       </div>
     </div>
 

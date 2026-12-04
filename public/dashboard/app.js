@@ -798,13 +798,8 @@ function renderLiveBar() {
 
   const agoEl = document.getElementById("live-ago");
   if (agoEl) {
-    agoEl.textContent = `updated ${state.liveElapsedSec} s ago`;
-  }
-
-  const elapsedEl = document.getElementById("live-elapsed");
-  if (elapsedEl) {
     const s = Math.min(state.liveElapsedSec, 30);
-    elapsedEl.textContent = `0:${String(s).padStart(2, "0")}`;
+    agoEl.textContent = s === 0 ? "Updated just now" : `Updated ${s}s ago · next in ${30 - s}s`;
   }
 
   const progressEl = document.getElementById("live-progress");

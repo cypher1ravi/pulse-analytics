@@ -3,9 +3,9 @@
 Privacy-friendly web analytics and automated uptime monitoring in one unified product. No cookies, no IP addresses stored, and it runs entirely on **Cloudflare's free tier** (Workers + D1).
 
 ```
-your site ── pulse.js ──▶ Cloudflare Worker (Hono) ──▶ D1 (SQLite at the edge) ◀── /api/stats ◀── dashboard
-             sendBeacon   validate · rate-limit · drop bots
-                          country from Cloudflare · daily anonymous visitor id
+your site ── pulse.js ──▶ Worker /collect ──▶ Queue ──▶ consumer ──▶ D1 (SQLite at the edge) ◀── /api/stats ◀── dashboard
+             sendBeacon   validate · rate-limit       batches of 100 / 10 s, one transaction,
+                          drop bots · anonymise        idempotent, retries + dead-letter queue
 
 cron (* * * * *) ───────▶ checkSite() ───────────────▶ checks table + alert ──▶ Telegram (on state change)
                           prune hourly / daily         feeds /status & /api/uptime
@@ -15,6 +15,7 @@ cron (* * * * *) ───────▶ checkSite() ────────�
 
 ## Features
 - **~1 KB tracker** (`public/pulse.js`), served as a static asset: page views, single-page-app navigation, custom events via `window.pulse("signup")`
+- **Queue-based ingestion**: events go through Cloudflare Queues and are written to D1 in batches (one transaction per batch), with exponential-backoff retries, a dead-letter queue, idempotent writes (`event_id`), and a direct-write fallback
 - **Unified Site Management**: Adding a site once enables both privacy-friendly analytics and automated uptime monitoring
 - **Cookie-free unique visitors**: a daily-rotating SHA-256 hash of salt + IP + user agent. It can't be reversed and resets every day; the IP itself is never stored
 - **Country detection** from Cloudflare's request metadata

@@ -44,8 +44,13 @@ pulse.js runs
                                         4. drop bots (user-agent)
                                         5. enrich: device, browser, country,
                                            referrer host, daily visitor id
-                                        6. INSERT one row                       ───▶  events table
-                                        returns 202
+                                        6. build an anonymised EventRow + UUID
+                                        7. send to queue "pulse-events"         (falls back to a direct
+                                        returns 202                              INSERT if the send fails)
+
+Queue consumer (src/events.ts)    ◀─── batches of up to 100 events or 10 s
+  └─ one D1 batch: INSERT OR IGNORE by event_id                          ───▶  events table
+     ack on success · retry with back-off on failure · 5 failures ──▶ pulse-events-dlq
 
 Dashboard / you
   └─ GET /api/stats?site=&days=   ───▶ Worker: 8 SELECTs in one D1 batch        ◀───  events table
@@ -68,6 +73,7 @@ Cron "* * * * *" (every minute)  ───▶ 1. runChecks() on enabled monitors
 | `public/dashboard/` | Dashboard SPA: `index.html`, `styles.css`, `app.js`, `charts.js`, `format.js`. Six tabs: Overview, Pages, Sources, Events, Uptime, Sites. |
 | `src/index.ts` | Worker entry: `fetch` → Hono app; `scheduled` → uptime checks, hourly checks pruning, daily analytics cleanup. |
 | `src/app.ts` | Routes, CORS, rate limiting, sites allow-list cache, Admin API (`/api/sites`, `/api/monitors`), uptime status routes, cleanup. |
+| `src/events.ts` | Event pipeline: `recordEvent()` (queue producer with direct-write fallback), `consumeEvents()` (batch consumer), `insertEvents()` (one D1 batch, idempotent). |
 | `src/validate.ts` | Hand-written payload validation for analytics events. |
 | `src/enrich.ts` | User-agent parsing, daily visitor id (SHA-256 via Web Crypto), referrer cleaning, site normalisation. |
 | `src/stats.ts` | `getStats()` (one D1 batch) and `getLive()`. |
@@ -76,6 +82,7 @@ Cron "* * * * *" (every minute)  ───▶ 1. runChecks() on enabled monitors
 | `src/uptime/monitor.ts` | `runChecks()`: checks monitors, updates hourly/daily rollups, logs failures, updates `monitor_state` on change, prunes. `getStatus()`: one batch over the rollups. `MAX_MONITORS`. |
 | `src/uptime/page.ts` | `renderStatusPage()`: zero-JS server-rendered HTML status page styled in Pulse tokens. |
 | `migrations/0001_init.sql` | `events` table + `(site, ts)` index. |
+| `migrations/0004_event_ids.sql` | `events.event_id` + unique index, so redelivered queue messages are ignored. |
 | `migrations/0002_sites_uptime.sql` | `sites`, `monitors`, `checks`, `monitor_state` + seed rows. |
 | `migrations/0003_uptime_rollups.sql` | `checks_hourly`, `checks_daily`, `uptime_meta`; converts existing raw checks into rollups and keeps only failures. |
 | `test/d1.ts` | D1 stand-in on Node's built-in `node:sqlite`. |
@@ -146,6 +153,14 @@ Every stats query filters `WHERE site = ? AND ts >= ?`, so the composite index m
 ---
 
 ## 4. Key design decisions
+
+### 4.0 Event ingestion through a queue, written in batches
+- `/collect` does the cheap, personal part (validate, rate-limit, hash the visitor, look up country) and hands an **already anonymised** event to Cloudflare Queues. The IP and user agent never leave the request.
+- The queue consumer receives up to **100 events or whatever arrived in 10 s** and writes them in **one D1 batch** (a single transaction). Fewer round trips, and traffic spikes are smoothed instead of hitting D1 one row at a time.
+- **At-least-once delivery** means a batch can be delivered twice. Each event carries a UUID (`event_id`) with a unique index and `INSERT OR IGNORE`, so retries never create duplicates.
+- **Failures:** if D1 fails, every message is retried with exponential back-off (10 s, 20 s, 40 s … max 5 min); after 5 attempts it goes to `pulse-events-dlq` (kept 24 h) instead of being lost. Malformed messages are acknowledged and logged, since retrying can't fix them.
+- **Fallback:** if the queue isn't bound or `send()` fails (for example the free plan's daily queue operations are used up, ~10k/day ≈ 3,300 events), `/collect` writes the event directly. The dashboard keeps working either way.
+- Trade-off: events show up in the dashboard up to ~10 s later than with direct writes.
 
 ### 4.1 Merging Analytics and Uptime
 - Having separate workers and databases duplicated Cloudflare Cron Triggers, D1 bindings, and administrative overhead.

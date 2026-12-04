@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, Queue } from "@cloudflare/workers-types";
 import { cleanReferrer, dailyVisitorId, normaliseSite, parseUserAgent } from "./enrich.ts";
+import { recordEvent, type EventRow } from "./events.ts";
 import { parseCollect } from "./validate.ts";
 import { getLive, getStats } from "./stats.ts";
 import { getStatus, MAX_MONITORS } from "./uptime/monitor.ts";
@@ -9,6 +10,8 @@ import { renderStatusPage } from "./uptime/page.ts";
 
 export type Env = {
   DB: D1Database;
+  /** Optional: when bound, /collect queues events and the consumer writes them in batches. */
+  EVENTS_QUEUE?: Queue<EventRow>;
   PUBLIC_STATS?: string;
   RETENTION_DAYS?: string;
   UPTIME_RETENTION_DAYS?: string;
@@ -163,22 +166,21 @@ export function createApp() {
     // Cloudflare adds the visitor's country to every request. We keep only the 2-letter code.
     const country = (c.req.raw as unknown as { cf?: { country?: string } }).cf?.country ?? null;
 
-    await c.env.DB.prepare(
-      "INSERT INTO events (ts, site, path, event, referrer, country, device, browser, screen_w, visitor_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-    )
-      .bind(
-        new Date().toISOString(),
-        site,
-        input.path.split("?")[0].split("#")[0].slice(0, 512), // drop query strings (may contain personal data)
-        input.event,
-        cleanReferrer(input.referrer, site),
-        country,
-        device,
-        browser,
-        input.screen_w,
-        await dailyVisitorId(c.env.VISITOR_SALT ?? "dev-only-salt", site, ip, ua),
-      )
-      .run();
+    // Everything personal is resolved here: the IP and user agent never leave this request.
+    const row: EventRow = {
+      event_id: crypto.randomUUID(),
+      ts: new Date().toISOString(), // time of the visit, not of the (later) batch write
+      site,
+      path: input.path.split("?")[0].split("#")[0].slice(0, 512), // drop query strings (may contain personal data)
+      event: input.event,
+      referrer: cleanReferrer(input.referrer, site),
+      country,
+      device,
+      browser,
+      screen_w: input.screen_w,
+      visitor_id: await dailyVisitorId(c.env.VISITOR_SALT ?? "dev-only-salt", site, ip, ua),
+    };
+    await recordEvent(c.env, row); // queue → batched D1 writes; falls back to a direct write
 
     return c.body(null, 202);
   });

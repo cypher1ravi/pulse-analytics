@@ -25,6 +25,20 @@
 		"RETRY_DELAY_MS": "3000",
 		"STATUS_PAGE_TITLE": "Ravindra's services"
 	},
+	// Analytics events: /collect queues them, the consumer writes up to 100 at a time in one D1 batch.
+	// Failed batches are retried with back-off, then parked in the dead-letter queue (kept 24 h).
+	"queues": {
+		"producers": [{ "binding": "EVENTS_QUEUE", "queue": "pulse-events" }],
+		"consumers": [
+			{
+				"queue": "pulse-events",
+				"max_batch_size": 100,
+				"max_batch_timeout": 10,
+				"max_retries": 5,
+				"dead_letter_queue": "pulse-events-dlq"
+			}
+		]
+	},
 	// Secrets (set with `npx wrangler secret put NAME`): VISITOR_SALT, optional STATS_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ADMIN_TOKEN
 	// Scheduled checks every minute + daily cleanup.
 	"triggers": {

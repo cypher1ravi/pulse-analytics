@@ -1,5 +1,6 @@
-import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
+import type { ExecutionContext, MessageBatch, ScheduledController } from "@cloudflare/workers-types";
 import { cleanup, createApp, type Env } from "./app.ts";
+import { consumeEvents } from "./events.ts";
 import { runChecks } from "./uptime/monitor.ts";
 
 const app = createApp();
@@ -36,5 +37,9 @@ export default {
   fetch: app.fetch,
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     await handleScheduled(controller, env, ctx);
+  },
+  // Consumer for the pulse-events queue: writes analytics events to D1 in batches.
+  async queue(batch: MessageBatch<unknown>, env: Env) {
+    await consumeEvents(batch, env);
   },
 };
